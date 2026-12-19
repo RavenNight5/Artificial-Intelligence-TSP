@@ -1,0 +1,77 @@
+import random
+import config
+from pose import Pose
+from city import City
+
+"""Keeps track of the position of all the objects."""
+class World():
+
+    def __init__(self):
+        self.max_x = config.WORLD_WIDTH - 1
+        self.max_y = config.WORLD_HEIGHT - 1
+
+        self.occupied_locations = []  # So two cities/walls don't get placed in the same location
+     
+        # Walls added to random locations
+        self.walls = []  #list of Pose objects
+        for i in range(config.NUMBER_OF_WALLS):
+            self.walls.append(self.make_new_unoccupied_pose())
+                 
+        # Create cities in random locations
+        self.cities = []
+        for i in range(config.NUMBER_OF_CITIES):            
+            self.cities.append(City(self.make_new_unoccupied_pose(), chr(97+i)))
+
+
+    """Returns a Pose within the environment that is not within occupied_locations and adds that location to occupied_locations"""
+    def make_new_unoccupied_pose(self):
+        newLoc = Pose(random.randint(0, self.max_x), random.randint(0, self.max_y))
+        while newLoc in self.occupied_locations:
+            newLoc = Pose(random.randint(0, self.max_x), random.randint(0, self.max_y))
+        
+        self.occupied_locations.append(newLoc)
+        return newLoc
+
+    """Access the list of cities"""
+    def get_cities(self):
+        return self.cities  
+    
+    """Set the Cities in a new order"""
+    def update_world(self, cities):
+        self.cities = cities
+    
+    """Access the list of walls"""
+    def get_walls(self):
+        return self.walls
+    
+
+    # Path planning
+    
+    """Returns the locations that can be reached from the provided location (Pose object)"""
+    def get_actions(self, pose):
+        possible_moves = []
+        
+        if self.is_xy_traversable(pose.x + 1, pose.y):
+            possible_moves.append(  Pose(pose.x + 1, pose.y) )
+             
+        if self.is_xy_traversable(pose.x - 1, pose.y):
+            possible_moves.append( Pose(pose.x - 1, pose.y) )
+        
+        if self.is_xy_traversable(pose.x, pose.y + 1):
+            possible_moves.append( Pose(pose.x, pose.y + 1) )
+        
+        if self.is_xy_traversable(pose.x, pose.y - 1):
+            possible_moves.append( Pose(pose.x, pose.y - 1) )
+            
+        return possible_moves  
+
+    """Checks if the agent can enter the x y pos provided"""
+    def is_traversable(self, pose):
+        return ( (pose not in self.walls) 
+                   and (pose.x >= 0) and (pose.y >= 0) 
+                    and (pose.x <= self.max_x) and (pose.y <= self.max_y) )
+    
+    def is_xy_traversable(self, x, y):
+        return self.is_traversable(Pose(x, y))    
+
+
