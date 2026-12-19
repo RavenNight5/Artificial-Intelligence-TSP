@@ -1,20 +1,24 @@
 from abc import ABC, abstractmethod
 import random
 
+import time
+
 import config
 
-"""Class that contains common GA methods and attributes."""
+""" A class that contains some common GA methods and attributes. """
 class AbstractGA(ABC):
     
     def __init__(self, world):
         # The world object contains the list of cities that the agent needs to visit
         self.world = world
         
-        # create class attributes:        
+        # Create class attributes:        
         self.population = []                 
-        self.fitnesses = []   # the fitness of each individual in the population (in the same order)     
+        self.fitnesses = []  # The fitness of each individual in the population (in the same order)     
         self.best_fitness = -1
         self.best_individual = None        
+        # History of best fitness values per generation (for convergence stopping criteria)
+        self.best_fitness_history = []
         self.number_of_generations = 0
         
     """ Returns the best individual found and the fitness of that individual
@@ -24,74 +28,99 @@ class AbstractGA(ABC):
        4. return the best found solution 
     """
     def run_GA(self):
-        # reset fitness
+        # Reset fitness
         self.fitnesses = []
         self.best_fitness = -1
         self.best_individual = None
         
-        # initialise population and calulate the fitness 
+        # Initialise population and calculate the fitness 
         self.initialise_population()      
         self.calculate_fitness_of_population()     
         self.number_of_generations = 1 # initial population = 1st generation
     
+        # Start timing the GA run and reset any previous elapsed time
+        try:
+            self.world.total_time_elapsed = 0.0
+        except Exception:
+            pass
+
+        start_time = time.time()
+
         # Run GA until stopping criteria is met (e.g. number of generations reached)
         while not self.finished():
-            self.produce_new_generation()  
-            self.number_of_generations = self.number_of_generations + 1          
-            print ("number of generations =", self.number_of_generations, " best fitness = ", self.best_fitness)
-            
-        # return the best discovered solution and its fitness
-        return (self.convert_chromosome_to_city_list(self.best_individual), self.best_fitness) 
+            self.produce_new_generation()
+            self.number_of_generations = self.number_of_generations + 1
+
+            # Update world with elapsed time
+            try:
+                self.world.total_time_elapsed = time.time() - start_time
+            except Exception:
+                pass
+
+            print ("\n\n---------------\nNumber of generations = ", self.number_of_generations, "  |  Best fitness = ", self.best_fitness, sep="")
+            print ("Total Time (seconds): ", round(self.world.get_total_time_elapsed(), 2), "\n---------------\n", sep="")
+
+        # Get final elapsed time
+        try:
+            self.world.total_time_elapsed = time.time() - start_time
+        except Exception:
+            pass
+
+        # Return the best discovered solution and its fitness
+        return (self.convert_chromosome_to_city_list(self.best_individual), self.best_fitness)
         
         
-    """Creates the initial population by placing the cities in random orders. """
+    """ Creates the initial population by placing the cities in random orders. """
     def initialise_population(self):
         self.population = []
         for _ in range(config.POPULATION_SIZE):
-            # get a copy of the list of cities        
+            # Get a copy of the list of cities        
             cities = self.world.get_cities().copy()
             
-            # place cities in a random order
+            # Place cities in a random order
             random.shuffle(cities)
             
             chromosome = self.convert_city_list_to_chromosome(cities)
             
-            # append to population
-            self.population.append(chromosome)
+            # Append to population
+            self.population.append( chromosome )    
                             
    
-    """ Loops through each individual in the population and calculates its fitness.
-    Stores the best individual within the best_individual attribute. 
+    """Loops through each individual in the population and calculates its fitness.
+    Stores the best individual within the best_individual attribute.
     """      
     def calculate_fitness_of_population(self):
         self.fitnesses = [self.calculate_fitness(i) for i in self.population]
         
-        # check for new best solution
+        # check for new best solution		
         for i in range(len(self.population)):
             if ((self.best_individual == None) or (self.fitnesses[i] < self.best_fitness)):
                 self.best_fitness = self.fitnesses[i]
-                self.best_individual = self.population[i]
+                self.best_individual = self.population[i]   
+
+        # record best fitness (for stopping criteria: convergence)
+        self.best_fitness_history.append(self.best_fitness)
+
     
     # Abstract methods
-    @abstractmethod
+    
+    @abstractmethod 
     def produce_new_generation(self):
         pass
     
-    @abstractmethod
+    @abstractmethod   
     def finished(self):
         pass
         
-    @abstractmethod
-    def convert_city_list_to_chromosome(self, cities):
+    @abstractmethod 
+    def convert_city_list_to_chromosome(self, cities): 
         pass
     
-    @abstractmethod
+    @abstractmethod 
     def convert_chromosome_to_city_list(self, chromosome):
-        pass        
+        pass
     
-    # calculate the fitness of a single chromosome 
     @abstractmethod 
     def calculate_fitness(self, chromosome):
         pass
- 
- 
+

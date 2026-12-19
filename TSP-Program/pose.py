@@ -1,5 +1,6 @@
 import math
 
+    
 """Class to represent the position of elements within the world"""
 class Pose():
     x = 0
@@ -10,8 +11,8 @@ class Pose():
             self.x = args[0]
             self.y = args[1]        
         
-    """Returns the Euclidean distance between this pose and the provided pose"""
     def distance_to(self, p): 
+        """Returns the Euclidean distance between this pose and the provided pose"""
         return math.dist([self.x, self.y], [p.x, p.y])
         
     def print(self):
@@ -29,5 +30,4 @@ class Pose():
         if isinstance(other, Pose):
             return (self.x == other.x and self.y == other.y)
         return False
-
 

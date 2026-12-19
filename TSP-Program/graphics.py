@@ -202,7 +202,7 @@ def update(rate=None):
 
 ############################################################################
 # Graphics classes start here
-        
+
 class GraphWin(tk.Canvas):
 
     """A GraphWin is a toplevel window for displaying graphics."""
@@ -251,6 +251,11 @@ class GraphWin(tk.Canvas):
     def _onKey(self, evnt):
         self.lastKey = evnt.keysym
 
+    def lift(self):
+        """Bring window to the front"""
+        self.__checkOpen()
+        self.master.focus_force()
+        self.master.lift()
 
     def setBackground(self, color):
         """Set background color of the window"""

@@ -1,5 +1,8 @@
 from graphics import *
 
+include_line_costs = True
+
+""" Code for displaying the world. """
 class Environment():
 
     def __init__(self, world, window_name = "World"):
@@ -27,16 +30,19 @@ class Environment():
         self.drawWalls()
         
         self.pathLines = []
-        self.drawCities()       
-        
+        self.pathLabels = []
+        self.drawCities()
 
-    """Draw the World boundary as a rectangle"""
+
+    # World - boundary, grid and walls
+
     def drawBoundary(self):
+        """Draw the World boundary as a rectangle"""
         rect = Rectangle(self.convert(0, 0), self.convert(self.world.max_x+1, self.world.max_y+1))
         rect.draw(self.pane)
 
-    """Draw gridlines, to visualise the coordinates"""
     def drawGrid(self):
+        """Draw gridlines to visualise the coordinates"""
         lineColor = "gray77"
 
         # Vertical lines
@@ -54,22 +60,24 @@ class Environment():
             hLines[i].setOutline(lineColor)
         for line in hLines:
             line.draw(self.pane)
-    
-    """Draw walls as black rectangles"""
+               
     def drawWalls(self):
+        """Draw walls as black rectangles"""
         for wall in self.world.get_walls():
             w = Rectangle(self.convert(wall.x, wall.y), self.convert(wall.x + 1, wall.y + 1)) 
             w.setFill("black")
             w.draw(self.pane)
 
-    # Cities
 
-    """ Uses a Text object to display the locations of the cities. 
-    Draws lines between the cities to show the path taken to visit them.
-    """
+    # Cities - text objects
+
     def drawCities(self):
+        """Uses a Text object to display the locations of the cities. Draws lines between the cities to show the path taken to visit them"""
+        
         self.pathLines = []
+        self.pathLabels = []  # Added to store distance labels between cities
         counter = 0
+
         for city in self.world.get_cities():
             city.set_text_object( Text(self.convert2(city.pose.x, city.pose.y), str(city.name) + str(counter)) )
             city.get_text_object().setSize(18)
@@ -77,41 +85,81 @@ class Environment():
             
             # draw lines between the cities
             if (counter < len(self.world.get_cities())):
-                if (counter < len(self.world.get_cities())-1): # if the agent has not yet reached the last city in the list,
-                    city2 = self.world.cities[counter+1] # the city the agent is travelling to is the next one in the list
+                if (counter < len(self.world.get_cities())-1):  # If the agent has not yet reached the last city in the list
+                    city2 = self.world.cities[counter+1]  # The city the agent is travelling to is the next one in the list
                 else:
-                    city2 = self.world.cities[0] # when the agent has reached the last city in the list the agent returns to the first city
-                    
-                self.pathLines.append( Line(self.convertPathPoint(city.pose.x, city.pose.y), self.convertPathPoint(city2.pose.x, city2.pose.y)) )
-                self.pathLines[counter].draw(self.pane)
+                    city2 = self.world.cities[0]  # When the agent has reached the last city in the list, the agent returns to the first city
+                
+            
+                p1 = self.convertPathPoint(city.pose.x, city.pose.y)
+                p2 = self.convertPathPoint(city2.pose.x, city2.pose.y)
+                line = Line(p1, p2)
+                self.pathLines.append(line)
+                line.draw(self.pane)
+
+                # Calculate the cost of each path
+                
+                if include_line_costs == True:
+                    try:
+                        dist = city.distance_to(city2)
+                    except Exception:
+                        # fallback Euclidean
+                        dx = city.pose.x - city2.pose.x
+                        dy = city.pose.y - city2.pose.y
+                        dist = (dx*dx + dy*dy) ** 0.5
+
+                    mid_x = (p1.x + p2.x) / 2.0
+                    mid_y = (p1.y + p2.y) / 2.0
+                    label = Text(Point(mid_x, mid_y), f"{dist:.1f}")
+                    label.setSize(12)
+                    label.draw(self.pane)
+                    self.pathLabels.append(label)
             
             counter = counter + 1
-            
-    """Removes the cities and lines between them, and re-draws them"""
+
     def update(self):
-        for city in self.world.getCities(): 
+        """Removes the cities and lines between them, and re-draws them"""
+        for city in self.world.get_cities(): 
             city.get_text_object().undraw()
         for pathLine in self.pathLines: 
             pathLine.undraw()
+        for label in getattr(self, 'pathLabels', []):
+            label.undraw()
         self.drawCities()
+
+    def update_show_path_costs():
+        global include_line_costs
+
+        include_line_costs = not include_line_costs
+
+    def return_show_path_costs():
+        global include_line_costs
+        
+        return include_line_costs
 
     
     # Pose convertion methods
     
-    """Take x and y coordinates and transform them for using offset and magnify."""
     def convert(self, x, y):
+        """Take x and y coordinates and transform them for using offset and magnify.   
+        This conversion works for the grid lines. 
+        """
         newX = self.offset + (x * self.magnify)
         newY = self.offset + (y * self.magnify)
         return Point(newX, newY)
 
-    """Take x and y coordinates and transform them for using offset and magnify."""
     def convert2(self, x ,y):
+        """Take x and y coordinates and transform them for using offset and magnify.    
+        This conversion works for objects, returning the centre of the relevant grid square.
+        """
         newX = (self.offset + 0.5*self.magnify) + (x * self.magnify)
         newY = (self.offset + 0.5*self.magnify) + (y * self.magnify)
         return Point(newX, newY)
         
-    """Take x and y coordinates and transform them for using offset and magnify."""
     def convertPathPoint(self, x, y):
+        """Take x and y coordinates and transform them for using offset and magnify.
+        This conversion works for the path lines, returning just above the centre of the relevant grid square.
+        """
         newX = self.offset + ((x+0.5) * self.magnify)
         newY = self.offset + ((y+0.1) * self.magnify)
         return Point(newX, newY)
